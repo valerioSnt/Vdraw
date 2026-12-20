@@ -9,11 +9,6 @@ Funziona come una vera app: si installa sulla schermata Home, si apre a tutto sc
 - **iPhone/iPad (Safari):** apri il link, tocca **Condividi** → **Aggiungi alla schermata Home**.
 - **Computer (Chrome/Edge):** icona di installazione nella barra degli indirizzi.
 
-## Aggiornare l'app
-
-Dopo aver modificato un file, apri `sw.js` e cambia `const VERSION = 'v1';` in `'v2'` (poi `'v3'`, ecc.).
-Alla riapertura successiva gli utenti ricevono la nuova versione.
-
 ## Struttura
 
 ```
