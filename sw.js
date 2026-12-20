@@ -1,6 +1,6 @@
 // Vdraw service worker: cache dell'app per apertura istantanea e uso offline.
 // Quando modifichi un file dell'app, cambia VERSION per far arrivare l'aggiornamento agli utenti.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'vdraw-' + VERSION;
 const ASSETS = [
   './',

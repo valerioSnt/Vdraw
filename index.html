@@ -14,54 +14,87 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Vdraw</title>
 <style>
-:root{--mint:#4ce6b0;--bg:#111313;--panel:rgba(25,32,31,.94);--muted:#aab7b2}
+:root{--mint:#4ce6b0;--bg:#111313;--panel:rgba(25,32,31,.94);--muted:#aab7b2;--top:calc(62px + env(safe-area-inset-top))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 button,input{font:inherit}
-.app{height:100dvh;display:flex;flex-direction:column;background:#111313}
-.topbar{height:calc(62px + env(safe-area-inset-top));flex:none;display:flex;align-items:center;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));gap:4px;z-index:5;background:rgba(17,19,19,.78)}
+button:disabled,input:disabled{cursor:not-allowed}
+
+/* Il palco occupa sempre tutto lo schermo: barra in alto e pannello in basso ci stanno sopra,
+   quindi mostrarli o nasconderli non muove né ridimensiona mai l'immagine. */
+.app{position:relative;height:100dvh;overflow:hidden;background:#111313}
+.stage{position:absolute;inset:0;overflow:hidden;background:#090b0b;touch-action:none;user-select:none;-webkit-user-select:none}
+.topbar{position:absolute;top:0;left:0;right:0;height:var(--top);display:flex;align-items:center;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));gap:4px;z-index:5;background:rgba(17,19,19,.78)}
 .brand{font-size:27px;font-weight:750;letter-spacing:-1.3px}.brand b{color:var(--mint)}
 .top-actions{margin-left:auto;display:flex;gap:8px}
 .icon-btn{width:40px;height:40px;border:1px solid #39423f;background:#202725;color:white;border-radius:13px;display:grid;place-items:center;cursor:pointer;font-size:18px;line-height:1}
 .icon-btn[aria-pressed="true"]{border-color:var(--mint);color:var(--mint)}
 .icon-btn[hidden]{display:none}
-.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090b0b;touch-action:none;user-select:none;-webkit-user-select:none}
-#camera{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
-.camera-message{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:28px;color:#c5d0cb;gap:14px;background:radial-gradient(ellipse at center,#1d2824,#090b0b 70%);z-index:1}
+.icon-btn:disabled{opacity:.35}
+#lockBtn:disabled{opacity:1}
+
+#camera{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;transform-origin:50% 50%}
+.camera-message{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:calc(var(--top) + 20px) 28px 260px;color:#c5d0cb;gap:14px;background:radial-gradient(ellipse at center,#1d2824,#090b0b 70%);z-index:1}
 .camera-message strong{font-size:18px;color:white}
 .camera-message p{max-width:290px;margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
-.overlay{position:absolute;left:50%;top:50%;width:min(78vw,72vh);transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:2;will-change:transform}
-.overlay img{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;-webkit-user-drag:none}
-.anchor{position:absolute;width:14px;height:14px;border:2px solid #101615;background:var(--mint);border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.8);transform:translate(-50%,-50%) scale(var(--inv,1))}
-.a1{left:0;top:0}.a2{left:100%;top:0}.a3{left:0;top:100%}.a4{left:100%;top:100%}
-.hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:8px 12px;border-radius:99px;background:rgba(0,0,0,.55);font-size:11px;color:#dce5e1;white-space:nowrap;pointer-events:none;z-index:3;transition:opacity .4s}
+
+.overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:2;will-change:transform}
+.overlay img{display:block;width:100%;height:100%;-webkit-user-drag:none}
+
+/* Indicatori d'angolo: due linee perpendicolari lungo i bordi dell'immagine */
+.corner{position:absolute;width:var(--arm,26px);height:var(--arm,26px);border:0 solid var(--mint);filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9));pointer-events:none}
+.c1{left:0;top:0;border-top-width:var(--bw,3px);border-left-width:var(--bw,3px)}
+.c2{right:0;top:0;border-top-width:var(--bw,3px);border-right-width:var(--bw,3px)}
+.c3{left:0;bottom:0;border-bottom-width:var(--bw,3px);border-left-width:var(--bw,3px)}
+.c4{right:0;bottom:0;border-bottom-width:var(--bw,3px);border-right-width:var(--bw,3px)}
+
+.hint{position:absolute;left:50%;top:calc(var(--top) + 10px);transform:translateX(-50%);padding:8px 12px;border-radius:99px;background:rgba(0,0,0,.55);font-size:11px;color:#dce5e1;white-space:nowrap;pointer-events:none;z-index:3;transition:opacity .4s}
 .hint[hidden]{display:none}
-.toast{position:absolute;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:14px;background:rgba(20,26,24,.96);border:1px solid #46514c;font-size:13px;line-height:1.4;z-index:6;display:none}
-.panel{flex:none;background:var(--panel);border-top:1px solid #303a36;padding:0 16px env(safe-area-inset-bottom);z-index:4;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.panel-handle{width:100%;height:34px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:12px;letter-spacing:.2px}
+.toast{position:absolute;left:16px;right:16px;top:calc(var(--top) + 48px);padding:12px 14px;border-radius:14px;background:rgba(20,26,24,.96);border:1px solid #46514c;font-size:13px;line-height:1.4;z-index:6;display:none;pointer-events:none}
+
+.panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid #303a36;padding:0 max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));z-index:4;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.panel-handle{position:relative;width:100%;height:34px;padding-top:8px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:12px;letter-spacing:.2px}
 .panel-handle::before{content:"";position:absolute;left:50%;top:7px;width:38px;height:4px;border-radius:4px;background:#46514c;transform:translateX(-50%)}
-.panel-handle{position:relative;padding-top:8px}
 .chev{display:inline-block;transition:transform .25s ease;font-size:11px}
 .panel.collapsed .chev{transform:rotate(180deg)}
 .panel-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
 .panel.collapsed .panel-body{grid-template-rows:0fr}
 .panel-inner{overflow:hidden;min-height:0;padding-bottom:13px}
 .panel.collapsed .panel-inner{visibility:hidden;padding-bottom:0;transition:visibility 0s .28s}
+.panel.locked .panel-inner,.panel.locked .panel-handle{opacity:.45}
 @media(prefers-reduced-motion:reduce){.panel-body,.chev{transition:none}}
+
 .row{display:flex;align-items:center;gap:10px}.row+.row{margin-top:11px}
 .primary{border:0;background:var(--mint);color:#0d1713;font-weight:700;border-radius:13px;padding:12px 15px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.primary:disabled{opacity:.45}
 .toggle{margin-left:auto;border:1px solid #46514c;background:#252e2b;color:var(--mint);border-radius:12px;padding:10px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.toggle:disabled{opacity:.6}
 .control{display:grid;grid-template-columns:78px 1fr 46px;align-items:center;gap:8px;font-size:13px;color:#e8eeeb}
 .control input{width:100%;accent-color:var(--mint)}
 .value{color:var(--mint);text-align:right;font-variant-numeric:tabular-nums}
 .note{font-size:11px;line-height:1.4;color:#9eaaa5;margin-top:9px}
 input[type=file]{display:none}
 @media(max-height:640px){.note{display:none}.row+.row{margin-top:7px}}
-@media(min-width:700px){.panel{width:min(100%,720px);align-self:center;border:1px solid #303a36;border-radius:22px;margin:0 16px 16px}.overlay{width:min(52vw,62vh)}}
+@media(min-width:700px){.panel{left:50%;right:auto;width:min(calc(100% - 32px),720px);transform:translateX(-50%);bottom:16px;border:1px solid #303a36;border-radius:22px;padding-bottom:0}}
 </style>
 </head>
 <body>
 <div class="app">
+  <main class="stage" id="stage">
+    <video id="camera" autoplay playsinline muted></video>
+    <div class="camera-message" id="cameraMessage">
+      <strong>Il tuo spazio di ricalco</strong>
+      <p>Attiva la fotocamera e scegli un'immagine da sovrapporre al foglio.</p>
+      <button class="primary" id="startCamera">◎ &nbsp; Attiva fotocamera</button>
+    </div>
+    <div class="overlay" id="overlay" role="img" aria-label="Immagine da ricalcare">
+      <img id="reference" alt="" draggable="false">
+      <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+    </div>
+    <div class="hint" id="gestureHint" hidden>Trascina · pizzica per zoom e rotazione · 🔒 per bloccare</div>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+
   <header class="topbar">
     <div class="brand"><b>V</b>draw</div>
     <div class="top-actions">
@@ -71,20 +104,7 @@ input[type=file]{display:none}
       <button class="icon-btn" id="resetBtn" title="Centra immagine" aria-label="Centra immagine">⟲</button>
     </div>
   </header>
-  <main class="stage" id="stage">
-    <video id="camera" autoplay playsinline muted></video>
-    <div class="camera-message" id="cameraMessage">
-      <strong>Il tuo spazio di ricalco</strong>
-      <p>Attiva la fotocamera e scegli un'immagine da sovrapporre al foglio.</p>
-      <button class="primary" id="startCamera">◎ &nbsp; Attiva fotocamera</button>
-    </div>
-    <div class="overlay" id="overlay">
-      <img id="reference" alt="Immagine da ricalcare" draggable="false">
-      <i class="anchor a1"></i><i class="anchor a2"></i><i class="anchor a3"></i><i class="anchor a4"></i>
-    </div>
-    <div class="hint" id="gestureHint" hidden>Trascina · pizzica per zoom e rotazione · 🔒 per bloccare</div>
-    <div class="toast" id="toast" role="status"></div>
-  </main>
+
   <section class="panel" id="panel">
     <button class="panel-handle" id="panelHandle" aria-expanded="true" aria-controls="panelBody">
       <span id="panelHandleLabel">Controlli</span> <span class="chev" aria-hidden="true">▼</span>
@@ -101,16 +121,11 @@ input[type=file]{display:none}
           <output class="value" id="opacityValue">55%</output>
         </div>
         <div class="row control">
-          <label for="scale">Dimensione</label>
-          <input id="scale" type="range" min="20" max="300" value="100">
-          <output class="value" id="scaleValue">100%</output>
+          <label for="camZoom">Zoom</label>
+          <input id="camZoom" type="range" min="1" max="4" step="0.05" value="1">
+          <output class="value" id="camZoomValue">1.0×</output>
         </div>
-        <div class="row control">
-          <label for="rotation">Rotazione</label>
-          <input id="rotation" type="range" min="-180" max="180" value="0">
-          <output class="value" id="rotationValue">0°</output>
-        </div>
-        <div class="note">L'immagine e le impostazioni vengono salvate su questo dispositivo. Quando hai posizionato il foglio, blocca l'immagine per non spostarla per sbaglio.</div>
+        <div class="note">L'immagine e le impostazioni vengono salvate su questo dispositivo. Con il lucchetto attivo tutti i controlli restano bloccati finché non lo sblocchi.</div>
       </div>
     </div>
     <input type="file" id="fileInput" accept="image/*">
@@ -121,19 +136,23 @@ input[type=file]{display:none}
   const $ = id => document.getElementById(id);
   const video=$('camera'), message=$('cameraMessage'), overlay=$('overlay'), img=$('reference');
   const stage=$('stage'), fileInput=$('fileInput'), hint=$('gestureHint'), toast=$('toast');
+  const panel=$('panel'), handle=$('panelHandle');
+  const corners=[...overlay.querySelectorAll('.corner')];
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
-  let stream=null, objectUrl=null, hasImage=false, wakeLock=null;
-  let x=0, y=0, scale=1, rot=0, opacity=.55, anchors=true, locked=false;
+  let stream=null, track=null, hwZoom=false, wakeLock=null;
+  let objectUrl=null, hasImage=false, natW=0, natH=0, ovW=0, ovH=0, lastStageW=0;
+  let x=0, y=0, scale=1, rot=0, opacity=.55, anchors=true, locked=false, camZoom=1;
 
   /* ---------- messaggi ---------- */
   let toastTimer;
-  function say(text){
+  function say(text,ms=4500){
     toast.textContent=text; toast.style.display='block';
-    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.style.display='none',4500);
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.style.display='none',ms);
   }
+  function hideToast(){ clearTimeout(toastTimer); toast.style.display='none'; }
 
-  /* ---------- IndexedDB (l'immagine non ha il limite di ~5 MB di localStorage) ---------- */
+  /* ---------- IndexedDB: l'immagine si salva come dati grezzi (più affidabile dei Blob, soprattutto su Safari) ---------- */
   const DB_NAME='vdraw', STORE='kv';
   function openDb(){
     return new Promise((res,rej)=>{
@@ -161,53 +180,105 @@ input[type=file]{display:none}
     });
   }
 
-  /* ---------- stato ---------- */
+  /* ---------- stato e interfaccia ---------- */
   function apply(){
     overlay.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${rot}deg) scale(${scale})`;
-    overlay.style.setProperty('--inv',1/scale);
+    // angoli: dimensione costante a schermo, qualunque sia lo zoom dell'immagine
+    const arm=clamp(Math.min(ovW,ovH)*scale*0.3,8,28);
+    overlay.style.setProperty('--arm',(arm/scale)+'px');
+    overlay.style.setProperty('--bw',(3/scale)+'px');
     img.style.opacity=opacity;
     $('opacity').value=Math.round(opacity*100); $('opacityValue').textContent=Math.round(opacity*100)+'%';
-    $('scale').value=Math.round(scale*100); $('scaleValue').textContent=Math.round(scale*100)+'%';
-    $('rotation').value=Math.round(rot); $('rotationValue').textContent=Math.round(rot)+'°';
-    overlay.querySelectorAll('.anchor').forEach(a=>a.style.display=anchors?'block':'none');
+    corners.forEach(c=>c.style.display=anchors?'block':'none');
     $('anchorsBtn').textContent='Angoli: '+(anchors?'ON':'OFF');
     $('anchorsBtn').setAttribute('aria-pressed',String(anchors));
+  }
+  function handleLabel(){
+    $('panelHandleLabel').textContent=locked?'Controlli bloccati':(panel.classList.contains('collapsed')?'Mostra controlli':'Controlli');
+  }
+  // con il lucchetto attivo resta utilizzabile solo il lucchetto
+  function applyLock(){
+    document.querySelectorAll('button, input[type=range]').forEach(el=>{ if(el.id!=='lockBtn') el.disabled=locked; });
+    panel.classList.toggle('locked',locked);
     $('lockBtn').textContent=locked?'🔒':'🔓';
     $('lockBtn').setAttribute('aria-pressed',String(locked));
     $('lockBtn').title=locked?'Sblocca immagine':'Blocca immagine';
+    $('lockBtn').setAttribute('aria-label',locked?'Sblocca immagine':'Blocca immagine');
+    handleLabel();
   }
   function save(){
-    try{localStorage.setItem('vdraw-settings',JSON.stringify({x,y,scale,rot,opacity,anchors,locked}))}catch(e){}
+    try{localStorage.setItem('vdraw-settings',JSON.stringify({x,y,scale,rot,opacity,anchors,locked,camZoom}))}catch(e){}
   }
-  function showImage(blob){
+
+  /* ---------- immagine ---------- */
+  function fit(){
+    if(!natW||!natH) return;
+    const vw=stage.clientWidth, vh=stage.clientHeight;
+    const desktop=window.matchMedia('(min-width:700px)').matches;
+    const k=Math.min(vw*(desktop?.52:.82)/natW, vh*.6/natH);
+    ovW=Math.max(1,Math.round(natW*k)); ovH=Math.max(1,Math.round(natH*k));
+    overlay.style.width=ovW+'px'; overlay.style.height=ovH+'px';
+    lastStageW=vw;
+  }
+  // l'immagine viene prima decodificata a parte: sullo schermo compare solo quando è davvero pronta
+  function decode(blob){
+    return new Promise((res,rej)=>{
+      const url=URL.createObjectURL(blob);
+      const t=new Image();
+      t.onload=()=>{ if(t.naturalWidth&&t.naturalHeight) res({url,w:t.naturalWidth,h:t.naturalHeight}); else {URL.revokeObjectURL(url);rej(new Error('size'));} };
+      t.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('decode')); };
+      t.src=url;
+    });
+  }
+  async function showImage(blob){
+    const {url,w,h}=await decode(blob);
+    await new Promise(r=>{ img.onload=r; img.onerror=r; img.src=url; });
+    if(!img.naturalWidth){ URL.revokeObjectURL(url); throw new Error('show'); }
     if(objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl=URL.createObjectURL(blob);
-    img.src=objectUrl; hasImage=true;
-    overlay.style.display='block'; hint.hidden=false;
+    objectUrl=url; natW=w; natH=h; hasImage=true;
+    fit();
+    overlay.style.display='block';
+    hint.style.opacity='1'; hint.hidden=false;
     setTimeout(()=>{hint.style.opacity='0'},6000);
-  }
-  async function load(){
-    try{
-      const s=JSON.parse(localStorage.getItem('vdraw-settings')||'{}');
-      x=Number(s.x)||0; y=Number(s.y)||0;
-      scale=clamp(Number(s.scale)||1,.2,3); rot=Number(s.rot)||0;
-      opacity=typeof s.opacity==='number'?s.opacity:.55;
-      anchors=s.anchors!==false; locked=s.locked===true;
-    }catch(e){}
     apply();
+  }
+  async function loadSaved(){
     try{
-      let blob=await dbGet('image');
-      if(!blob){ // migrazione dalla vecchia versione (data URL in localStorage)
-        const old=localStorage.getItem('vdraw-image');
-        if(old){ blob=await (await fetch(old)).blob(); await dbSet('image',blob); localStorage.removeItem('vdraw-image'); }
+      const rec=await dbGet('image');
+      let blob=null;
+      if(rec&&rec.buf) blob=new Blob([rec.buf],{type:rec.type||''});
+      else if(rec instanceof Blob) blob=rec; // formato della versione precedente
+      if(blob){
+        try{ await showImage(blob); }
+        catch(e){ say('Non sono riuscito a ripristinare l\'ultima immagine: scegline una di nuovo.'); }
       }
-      if(blob) showImage(blob);
     }catch(e){}
   }
 
-  /* ---------- fotocamera ---------- */
+  /* ---------- fotocamera e zoom ---------- */
   async function keepAwake(){
     try{ if('wakeLock' in navigator && !wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>wakeLock=null); } }catch(e){}
+  }
+  function applyCamZoom(){
+    $('camZoom').value=camZoom;
+    $('camZoomValue').textContent=camZoom.toFixed(1)+'×';
+    if(stream&&hwZoom&&track){
+      video.style.transform='';
+      track.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{});
+    }else{
+      video.style.transform=camZoom>1.001?`scale(${camZoom})`:''; // zoom digitale dove la fotocamera non lo offre
+    }
+  }
+  function setupCamZoom(){
+    const el=$('camZoom');
+    track=stream.getVideoTracks()[0]||null;
+    let caps={};
+    try{ caps=(track&&track.getCapabilities)?track.getCapabilities():{}; }catch(e){}
+    hwZoom=!!(caps.zoom && caps.zoom.max>caps.zoom.min);
+    if(hwZoom){ el.min=caps.zoom.min; el.max=caps.zoom.max; el.step=caps.zoom.step||0.1; }
+    else { el.min=1; el.max=4; el.step=0.05; }
+    camZoom=clamp(camZoom,Number(el.min),Number(el.max));
+    applyCamZoom();
   }
   async function startCamera(){
     if(!navigator.mediaDevices?.getUserMedia){
@@ -220,6 +291,7 @@ input[type=file]{display:none}
       await video.play();
       message.style.display='none';
       $('cameraBtn').setAttribute('aria-pressed','true');
+      setupCamZoom();
       keepAwake(); // lo schermo resta acceso mentre ricalchi
     }catch(err){
       if(err&&err.name==='NotAllowedError') say('Permesso negato. Abilita la fotocamera nelle impostazioni del browser e riprova.');
@@ -233,25 +305,45 @@ input[type=file]{display:none}
   $('startCamera').addEventListener('click',startCamera);
   $('cameraBtn').addEventListener('click',startCamera);
   $('chooseImage').addEventListener('click',()=>fileInput.click());
-  fileInput.addEventListener('change',async e=>{
-    const file=e.target.files?.[0]; fileInput.value='';
-    if(!file||!file.type.startsWith('image/')) return;
-    showImage(file);
-    x=0;y=0;scale=1;rot=0; apply(); save();
-    try{ await dbSet('image',file); }
-    catch(err){ say('Non riesco a salvare l\'immagine sul dispositivo: la puoi usare finché la pagina resta aperta.'); }
+  fileInput.addEventListener('change',async()=>{
+    const file=fileInput.files&&fileInput.files[0];
+    if(!file) return;
+    if(file.type && !file.type.startsWith('image/')){ fileInput.value=''; say('Questo file non è un\'immagine.'); return; }
+    say('Caricamento immagine…',60000);
+    try{
+      // si copiano subito i dati: svuotare il campo prima può rendere illeggibile il file su alcuni telefoni
+      const buf=await file.arrayBuffer();
+      fileInput.value='';
+      const type=file.type||'';
+      await showImage(new Blob([buf],{type}));
+      x=0;y=0;scale=1;rot=0; apply(); save(); hideToast();
+      dbSet('image',{buf,type}).catch(()=>say('Non riesco a salvare l\'immagine sul dispositivo: la puoi usare finché l\'app resta aperta.'));
+    }catch(err){
+      fileInput.value='';
+      say('Non riesco ad aprire questa immagine. Prova con un file JPG o PNG.',6000);
+    }
   });
   $('opacity').addEventListener('input',e=>{opacity=Number(e.target.value)/100;apply();save()});
-  $('scale').addEventListener('input',e=>{scale=Number(e.target.value)/100;apply();save()});
-  $('rotation').addEventListener('input',e=>{rot=Number(e.target.value);apply();save()});
+  $('camZoom').addEventListener('input',e=>{camZoom=Number(e.target.value);applyCamZoom();save()});
   $('anchorsBtn').addEventListener('click',()=>{anchors=!anchors;apply();save()});
-  $('lockBtn').addEventListener('click',()=>{locked=!locked;apply();save();say(locked?'Immagine bloccata: non si sposta più.':'Immagine sbloccata.')});
+  $('lockBtn').addEventListener('click',()=>{
+    locked=!locked; applyLock(); apply(); save();
+    say(locked?'Tutto bloccato. Tocca il lucchetto per sbloccare.':'Controlli sbloccati.',2500);
+  });
   $('resetBtn').addEventListener('click',()=>{x=0;y=0;scale=1;rot=0;apply();save()});
+
+  /* ---------- pannello richiudibile (non muove mai l'immagine: il palco non cambia dimensione) ---------- */
+  function setCollapsed(c, persist=true){
+    panel.classList.toggle('collapsed',c);
+    handle.setAttribute('aria-expanded',String(!c));
+    handleLabel();
+    if(persist){ try{localStorage.setItem('vdraw-panel-collapsed',c?'1':'0')}catch(e){} }
+  }
+  handle.addEventListener('click',()=>setCollapsed(!panel.classList.contains('collapsed')));
 
   /* ---------- gesti: trascina, pizzica (zoom), ruota con due dita ---------- */
   const pointers=new Map();
-  let g=null; // stato di base del gesto corrente
-
+  let g=null;
   function baseline(){
     const pts=[...pointers.values()];
     if(pts.length===1){
@@ -282,7 +374,7 @@ input[type=file]{display:none}
       const d=Math.hypot(b.x-a.x,b.y-a.y)||1;
       const ang=Math.atan2(b.y-a.y,b.x-a.x);
       scale=clamp(g.os*d/g.dist,.2,3);
-      let r=g.or+(ang-g.ang)*180/Math.PI;
+      const r=g.or+(ang-g.ang)*180/Math.PI;
       rot=((r+540)%360)-180;
       x=g.ox+((a.x+b.x)/2-g.mx); y=g.oy+((a.y+b.y)/2-g.my);
     }
@@ -293,8 +385,6 @@ input[type=file]{display:none}
     baseline(); save();
   }
   ['pointerup','pointercancel'].forEach(ev=>stage.addEventListener(ev,endPointer));
-
-  // zoom con rotella / trackpad su desktop
   stage.addEventListener('wheel',e=>{
     if(!hasImage||locked)return;
     e.preventDefault();
@@ -302,16 +392,10 @@ input[type=file]{display:none}
     apply(); save();
   },{passive:false});
 
-  /* ---------- pannello richiudibile ---------- */
-  const panel=$('panel'), handle=$('panelHandle');
-  function setCollapsed(c, persist=true){
-    panel.classList.toggle('collapsed',c);
-    handle.setAttribute('aria-expanded',String(!c));
-    $('panelHandleLabel').textContent=c?'Mostra controlli':'Controlli';
-    if(persist){ try{localStorage.setItem('vdraw-panel-collapsed',c?'1':'0')}catch(e){} }
-  }
-  handle.addEventListener('click',()=>setCollapsed(!panel.classList.contains('collapsed')));
-  try{ setCollapsed(localStorage.getItem('vdraw-panel-collapsed')==='1',false); }catch(e){}
+  // se il telefono viene ruotato, l'immagine si adatta al nuovo schermo
+  window.addEventListener('resize',()=>{
+    if(hasImage && stage.clientWidth!==lastStageW){ fit(); apply(); }
+  });
 
   /* ---------- installazione come app ---------- */
   let installEvent=null;
@@ -324,14 +408,24 @@ input[type=file]{display:none}
     installEvent=null; installBtn.hidden=true;
   });
   window.addEventListener('appinstalled',()=>{ installBtn.hidden=true; installEvent=null; });
-
-  // service worker: apertura istantanea e uso offline
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
     window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
   }
 
   window.addEventListener('beforeunload',()=>{ stream?.getTracks().forEach(t=>t.stop()); wakeLock?.release?.(); });
-  load();
+
+  /* ---------- avvio ---------- */
+  try{
+    const s=JSON.parse(localStorage.getItem('vdraw-settings')||'{}');
+    x=Number(s.x)||0; y=Number(s.y)||0;
+    scale=clamp(Number(s.scale)||1,.2,3); rot=Number(s.rot)||0;
+    opacity=typeof s.opacity==='number'?s.opacity:.55;
+    anchors=s.anchors!==false; locked=s.locked===true;
+    camZoom=clamp(Number(s.camZoom)||1,1,10);
+  }catch(e){}
+  try{ setCollapsed(localStorage.getItem('vdraw-panel-collapsed')==='1',false); }catch(e){}
+  apply(); applyCamZoom(); applyLock();
+  loadSaved();
 })();
 </script>
 </body>
