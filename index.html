@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111313">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vdraw">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="Vdraw: sovrapponi un'immagine al foglio con la fotocamera e ricalca.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Vdraw</title>
+<style>
+:root{--mint:#4ce6b0;--bg:#111313;--panel:rgba(25,32,31,.94);--muted:#aab7b2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+button,input{font:inherit}
+.app{height:100dvh;display:flex;flex-direction:column;background:#111313}
+.topbar{height:calc(62px + env(safe-area-inset-top));flex:none;display:flex;align-items:center;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));gap:4px;z-index:5;background:rgba(17,19,19,.78)}
+.brand{font-size:27px;font-weight:750;letter-spacing:-1.3px}.brand b{color:var(--mint)}
+.top-actions{margin-left:auto;display:flex;gap:8px}
+.icon-btn{width:40px;height:40px;border:1px solid #39423f;background:#202725;color:white;border-radius:13px;display:grid;place-items:center;cursor:pointer;font-size:18px;line-height:1}
+.icon-btn[aria-pressed="true"]{border-color:var(--mint);color:var(--mint)}
+.icon-btn[hidden]{display:none}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090b0b;touch-action:none;user-select:none;-webkit-user-select:none}
+#camera{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+.camera-message{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:28px;color:#c5d0cb;gap:14px;background:radial-gradient(ellipse at center,#1d2824,#090b0b 70%);z-index:1}
+.camera-message strong{font-size:18px;color:white}
+.camera-message p{max-width:290px;margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.overlay{position:absolute;left:50%;top:50%;width:min(78vw,72vh);transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:2;will-change:transform}
+.overlay img{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;-webkit-user-drag:none}
+.anchor{position:absolute;width:14px;height:14px;border:2px solid #101615;background:var(--mint);border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.8);transform:translate(-50%,-50%) scale(var(--inv,1))}
+.a1{left:0;top:0}.a2{left:100%;top:0}.a3{left:0;top:100%}.a4{left:100%;top:100%}
+.hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:8px 12px;border-radius:99px;background:rgba(0,0,0,.55);font-size:11px;color:#dce5e1;white-space:nowrap;pointer-events:none;z-index:3;transition:opacity .4s}
+.hint[hidden]{display:none}
+.toast{position:absolute;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:14px;background:rgba(20,26,24,.96);border:1px solid #46514c;font-size:13px;line-height:1.4;z-index:6;display:none}
+.panel{flex:none;background:var(--panel);border-top:1px solid #303a36;padding:0 16px env(safe-area-inset-bottom);z-index:4;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.panel-handle{width:100%;height:34px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:12px;letter-spacing:.2px}
+.panel-handle::before{content:"";position:absolute;left:50%;top:7px;width:38px;height:4px;border-radius:4px;background:#46514c;transform:translateX(-50%)}
+.panel-handle{position:relative;padding-top:8px}
+.chev{display:inline-block;transition:transform .25s ease;font-size:11px}
+.panel.collapsed .chev{transform:rotate(180deg)}
+.panel-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
+.panel.collapsed .panel-body{grid-template-rows:0fr}
+.panel-inner{overflow:hidden;min-height:0;padding-bottom:13px}
+.panel.collapsed .panel-inner{visibility:hidden;padding-bottom:0;transition:visibility 0s .28s}
+@media(prefers-reduced-motion:reduce){.panel-body,.chev{transition:none}}
+.row{display:flex;align-items:center;gap:10px}.row+.row{margin-top:11px}
+.primary{border:0;background:var(--mint);color:#0d1713;font-weight:700;border-radius:13px;padding:12px 15px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.toggle{margin-left:auto;border:1px solid #46514c;background:#252e2b;color:var(--mint);border-radius:12px;padding:10px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.control{display:grid;grid-template-columns:78px 1fr 46px;align-items:center;gap:8px;font-size:13px;color:#e8eeeb}
+.control input{width:100%;accent-color:var(--mint)}
+.value{color:var(--mint);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:11px;line-height:1.4;color:#9eaaa5;margin-top:9px}
+input[type=file]{display:none}
+@media(max-height:640px){.note{display:none}.row+.row{margin-top:7px}}
+@media(min-width:700px){.panel{width:min(100%,720px);align-self:center;border:1px solid #303a36;border-radius:22px;margin:0 16px 16px}.overlay{width:min(52vw,62vh)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><b>V</b>draw</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="installBtn" title="Installa l'app" aria-label="Installa l'app" hidden>⤓</button>
+      <button class="icon-btn" id="lockBtn" title="Blocca immagine" aria-label="Blocca immagine" aria-pressed="false">🔓</button>
+      <button class="icon-btn" id="cameraBtn" title="Attiva fotocamera" aria-label="Attiva fotocamera">◎</button>
+      <button class="icon-btn" id="resetBtn" title="Centra immagine" aria-label="Centra immagine">⟲</button>
+    </div>
+  </header>
+  <main class="stage" id="stage">
+    <video id="camera" autoplay playsinline muted></video>
+    <div class="camera-message" id="cameraMessage">
+      <strong>Il tuo spazio di ricalco</strong>
+      <p>Attiva la fotocamera e scegli un'immagine da sovrapporre al foglio.</p>
+      <button class="primary" id="startCamera">◎ &nbsp; Attiva fotocamera</button>
+    </div>
+    <div class="overlay" id="overlay">
+      <img id="reference" alt="Immagine da ricalcare" draggable="false">
+      <i class="anchor a1"></i><i class="anchor a2"></i><i class="anchor a3"></i><i class="anchor a4"></i>
+    </div>
+    <div class="hint" id="gestureHint" hidden>Trascina · pizzica per zoom e rotazione · 🔒 per bloccare</div>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+  <section class="panel" id="panel">
+    <button class="panel-handle" id="panelHandle" aria-expanded="true" aria-controls="panelBody">
+      <span id="panelHandleLabel">Controlli</span> <span class="chev" aria-hidden="true">▼</span>
+    </button>
+    <div class="panel-body" id="panelBody">
+      <div class="panel-inner">
+        <div class="row">
+          <button class="primary" id="chooseImage">＋ &nbsp; Scegli immagine</button>
+          <button class="toggle" id="anchorsBtn" aria-pressed="true">Angoli: ON</button>
+        </div>
+        <div class="row control">
+          <label for="opacity">Opacità</label>
+          <input id="opacity" type="range" min="0" max="100" value="55">
+          <output class="value" id="opacityValue">55%</output>
+        </div>
+        <div class="row control">
+          <label for="scale">Dimensione</label>
+          <input id="scale" type="range" min="20" max="300" value="100">
+          <output class="value" id="scaleValue">100%</output>
+        </div>
+        <div class="row control">
+          <label for="rotation">Rotazione</label>
+          <input id="rotation" type="range" min="-180" max="180" value="0">
+          <output class="value" id="rotationValue">0°</output>
+        </div>
+        <div class="note">L'immagine e le impostazioni vengono salvate su questo dispositivo. Quando hai posizionato il foglio, blocca l'immagine per non spostarla per sbaglio.</div>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+  </section>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const video=$('camera'), message=$('cameraMessage'), overlay=$('overlay'), img=$('reference');
+  const stage=$('stage'), fileInput=$('fileInput'), hint=$('gestureHint'), toast=$('toast');
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+  let stream=null, objectUrl=null, hasImage=false, wakeLock=null;
+  let x=0, y=0, scale=1, rot=0, opacity=.55, anchors=true, locked=false;
+
+  /* ---------- messaggi ---------- */
+  let toastTimer;
+  function say(text){
+    toast.textContent=text; toast.style.display='block';
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.style.display='none',4500);
+  }
+
+  /* ---------- IndexedDB (l'immagine non ha il limite di ~5 MB di localStorage) ---------- */
+  const DB_NAME='vdraw', STORE='kv';
+  function openDb(){
+    return new Promise((res,rej)=>{
+      const r=indexedDB.open(DB_NAME,1);
+      r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+      r.onsuccess=()=>res(r.result);
+      r.onerror=()=>rej(r.error);
+    });
+  }
+  async function dbSet(k,v){
+    const db=await openDb();
+    return new Promise((res,rej)=>{
+      const t=db.transaction(STORE,'readwrite');
+      t.objectStore(STORE).put(v,k);
+      t.oncomplete=()=>{db.close();res()};
+      t.onerror=()=>{db.close();rej(t.error)};
+    });
+  }
+  async function dbGet(k){
+    const db=await openDb();
+    return new Promise((res,rej)=>{
+      const q=db.transaction(STORE).objectStore(STORE).get(k);
+      q.onsuccess=()=>{db.close();res(q.result)};
+      q.onerror=()=>{db.close();rej(q.error)};
+    });
+  }
+
+  /* ---------- stato ---------- */
+  function apply(){
+    overlay.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${rot}deg) scale(${scale})`;
+    overlay.style.setProperty('--inv',1/scale);
+    img.style.opacity=opacity;
+    $('opacity').value=Math.round(opacity*100); $('opacityValue').textContent=Math.round(opacity*100)+'%';
+    $('scale').value=Math.round(scale*100); $('scaleValue').textContent=Math.round(scale*100)+'%';
+    $('rotation').value=Math.round(rot); $('rotationValue').textContent=Math.round(rot)+'°';
+    overlay.querySelectorAll('.anchor').forEach(a=>a.style.display=anchors?'block':'none');
+    $('anchorsBtn').textContent='Angoli: '+(anchors?'ON':'OFF');
+    $('anchorsBtn').setAttribute('aria-pressed',String(anchors));
+    $('lockBtn').textContent=locked?'🔒':'🔓';
+    $('lockBtn').setAttribute('aria-pressed',String(locked));
+    $('lockBtn').title=locked?'Sblocca immagine':'Blocca immagine';
+  }
+  function save(){
+    try{localStorage.setItem('vdraw-settings',JSON.stringify({x,y,scale,rot,opacity,anchors,locked}))}catch(e){}
+  }
+  function showImage(blob){
+    if(objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl=URL.createObjectURL(blob);
+    img.src=objectUrl; hasImage=true;
+    overlay.style.display='block'; hint.hidden=false;
+    setTimeout(()=>{hint.style.opacity='0'},6000);
+  }
+  async function load(){
+    try{
+      const s=JSON.parse(localStorage.getItem('vdraw-settings')||'{}');
+      x=Number(s.x)||0; y=Number(s.y)||0;
+      scale=clamp(Number(s.scale)||1,.2,3); rot=Number(s.rot)||0;
+      opacity=typeof s.opacity==='number'?s.opacity:.55;
+      anchors=s.anchors!==false; locked=s.locked===true;
+    }catch(e){}
+    apply();
+    try{
+      let blob=await dbGet('image');
+      if(!blob){ // migrazione dalla vecchia versione (data URL in localStorage)
+        const old=localStorage.getItem('vdraw-image');
+        if(old){ blob=await (await fetch(old)).blob(); await dbSet('image',blob); localStorage.removeItem('vdraw-image'); }
+      }
+      if(blob) showImage(blob);
+    }catch(e){}
+  }
+
+  /* ---------- fotocamera ---------- */
+  async function keepAwake(){
+    try{ if('wakeLock' in navigator && !wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>wakeLock=null); } }catch(e){}
+  }
+  async function startCamera(){
+    if(!navigator.mediaDevices?.getUserMedia){
+      say('La fotocamera richiede HTTPS (ad esempio GitHub Pages) oppure localhost.'); return;
+    }
+    try{
+      if(stream) stream.getTracks().forEach(t=>t.stop());
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      video.srcObject=stream;
+      await video.play();
+      message.style.display='none';
+      $('cameraBtn').setAttribute('aria-pressed','true');
+      keepAwake(); // lo schermo resta acceso mentre ricalchi
+    }catch(err){
+      if(err&&err.name==='NotAllowedError') say('Permesso negato. Abilita la fotocamera nelle impostazioni del browser e riprova.');
+      else if(err&&err.name==='NotFoundError') say('Nessuna fotocamera trovata su questo dispositivo.');
+      else say('Non riesco ad avviare la fotocamera. Chiudi le altre app che la usano e riprova.');
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && stream) keepAwake(); });
+
+  /* ---------- pulsanti ---------- */
+  $('startCamera').addEventListener('click',startCamera);
+  $('cameraBtn').addEventListener('click',startCamera);
+  $('chooseImage').addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',async e=>{
+    const file=e.target.files?.[0]; fileInput.value='';
+    if(!file||!file.type.startsWith('image/')) return;
+    showImage(file);
+    x=0;y=0;scale=1;rot=0; apply(); save();
+    try{ await dbSet('image',file); }
+    catch(err){ say('Non riesco a salvare l\'immagine sul dispositivo: la puoi usare finché la pagina resta aperta.'); }
+  });
+  $('opacity').addEventListener('input',e=>{opacity=Number(e.target.value)/100;apply();save()});
+  $('scale').addEventListener('input',e=>{scale=Number(e.target.value)/100;apply();save()});
+  $('rotation').addEventListener('input',e=>{rot=Number(e.target.value);apply();save()});
+  $('anchorsBtn').addEventListener('click',()=>{anchors=!anchors;apply();save()});
+  $('lockBtn').addEventListener('click',()=>{locked=!locked;apply();save();say(locked?'Immagine bloccata: non si sposta più.':'Immagine sbloccata.')});
+  $('resetBtn').addEventListener('click',()=>{x=0;y=0;scale=1;rot=0;apply();save()});
+
+  /* ---------- gesti: trascina, pizzica (zoom), ruota con due dita ---------- */
+  const pointers=new Map();
+  let g=null; // stato di base del gesto corrente
+
+  function baseline(){
+    const pts=[...pointers.values()];
+    if(pts.length===1){
+      g={type:'drag',sx:pts[0].x,sy:pts[0].y,ox:x,oy:y};
+    }else if(pts.length>=2){
+      const [a,b]=pts;
+      g={type:'pinch',
+         dist:Math.hypot(b.x-a.x,b.y-a.y)||1,
+         ang:Math.atan2(b.y-a.y,b.x-a.x),
+         mx:(a.x+b.x)/2,my:(a.y+b.y)/2,
+         ox:x,oy:y,os:scale,or:rot};
+    }else g=null;
+  }
+  stage.addEventListener('pointerdown',e=>{
+    if(!hasImage||locked||e.target.closest('button'))return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    baseline();
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId)||!g)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const pts=[...pointers.values()];
+    if(g.type==='drag'&&pts.length===1){
+      x=g.ox+(pts[0].x-g.sx); y=g.oy+(pts[0].y-g.sy);
+    }else if(g.type==='pinch'&&pts.length>=2){
+      const [a,b]=pts;
+      const d=Math.hypot(b.x-a.x,b.y-a.y)||1;
+      const ang=Math.atan2(b.y-a.y,b.x-a.x);
+      scale=clamp(g.os*d/g.dist,.2,3);
+      let r=g.or+(ang-g.ang)*180/Math.PI;
+      rot=((r+540)%360)-180;
+      x=g.ox+((a.x+b.x)/2-g.mx); y=g.oy+((a.y+b.y)/2-g.my);
+    }
+    apply();
+  });
+  function endPointer(e){
+    if(!pointers.delete(e.pointerId))return;
+    baseline(); save();
+  }
+  ['pointerup','pointercancel'].forEach(ev=>stage.addEventListener(ev,endPointer));
+
+  // zoom con rotella / trackpad su desktop
+  stage.addEventListener('wheel',e=>{
+    if(!hasImage||locked)return;
+    e.preventDefault();
+    scale=clamp(scale*Math.exp(-e.deltaY*0.0015),.2,3);
+    apply(); save();
+  },{passive:false});
+
+  /* ---------- pannello richiudibile ---------- */
+  const panel=$('panel'), handle=$('panelHandle');
+  function setCollapsed(c, persist=true){
+    panel.classList.toggle('collapsed',c);
+    handle.setAttribute('aria-expanded',String(!c));
+    $('panelHandleLabel').textContent=c?'Mostra controlli':'Controlli';
+    if(persist){ try{localStorage.setItem('vdraw-panel-collapsed',c?'1':'0')}catch(e){} }
+  }
+  handle.addEventListener('click',()=>setCollapsed(!panel.classList.contains('collapsed')));
+  try{ setCollapsed(localStorage.getItem('vdraw-panel-collapsed')==='1',false); }catch(e){}
+
+  /* ---------- installazione come app ---------- */
+  let installEvent=null;
+  const installBtn=$('installBtn');
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvent=e; installBtn.hidden=false; });
+  installBtn.addEventListener('click',async()=>{
+    if(!installEvent) return;
+    installEvent.prompt();
+    try{ await installEvent.userChoice; }catch(e){}
+    installEvent=null; installBtn.hidden=true;
+  });
+  window.addEventListener('appinstalled',()=>{ installBtn.hidden=true; installEvent=null; });
+
+  // service worker: apertura istantanea e uso offline
+  if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+
+  window.addEventListener('beforeunload',()=>{ stream?.getTracks().forEach(t=>t.stop()); wakeLock?.release?.(); });
+  load();
+})();
+</script>
+</body>
+</html>
