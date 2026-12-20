@@ -1,6 +1,7 @@
-// Vdraw service worker: cache dell'app per apertura istantanea e uso offline.
-// Quando modifichi un file dell'app, cambia VERSION per far arrivare l'aggiornamento agli utenti.
-const VERSION = 'v2';
+// Vdraw service worker: apertura istantanea, uso offline e aggiornamenti sempre freschi.
+// Strategia: prima la rete (saltando la cache del browser), la copia salvata serve solo offline.
+// Cambia VERSION quando modifichi i file, così le vecchie copie vengono cancellate.
+const VERSION = 'v3';
 const CACHE = 'vdraw-' + VERSION;
 const ASSETS = [
   './',
@@ -15,7 +16,9 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(cache => Promise.all(ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' })))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -31,28 +34,18 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  // Pagine: prima la rete (così gli aggiornamenti arrivano), cache come ripiego offline.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
+  const isPage = req.mode === 'navigate';
+  const key = isPage ? './index.html' : req; // qualunque indirizzo di pagina (anche con ?v=2) usa la stessa copia
 
-  // Altri file: prima la cache, poi la rete.
   event.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-      }
-      return res;
-    }))
+    fetch(req, { cache: 'no-store' })
+      .then(res => {
+        if (res.ok && !res.redirected) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(key, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(key).then(hit => hit || Response.error()))
   );
 });
